@@ -1,0 +1,9 @@
+{% import "components.html" as ui %}
+<div class="ib-tabs">
+  <a class="{{ 'on' if view == 'mail' }}" href="{{ url_for('inbox.index') }}">Mail</a>
+  <a class="{{ 'on' if view == 'calendar' }}" href="{{ url_for('inbox.index', view='calendar') }}">Calendar</a>
+  <span class="small text-secondary" style="margin-left:auto; margin-right:8px" id="last-sync">{% if config.AUTO_SYNC_SECONDS %}Auto sync every {{ (config.AUTO_SYNC_SECONDS / 60)|round|int }} min{% endif %}</span>
+  <form class="ib-sync" method="post" action="{{ url_for('capture.sync_now') }}">
+    {{ ui.csrf() }}<input type="hidden" name="next" value="{{ request.full_path }}"><button class="btn btn-sm btn-primary">Sync now</button>
+  </form>
+</div>

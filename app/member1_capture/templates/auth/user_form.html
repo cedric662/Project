@@ -1,0 +1,33 @@
+{% extends "layout.html" %}
+{% import "components.html" as ui %}
+{% block title %}{{ 'Edit user' if editing else 'Add user' }}{% endblock %}
+{% block content %}
+{{ ui.page_header('Edit user' if editing else 'Add user') }}
+<div class="th-card" style="max-width: 560px">
+  <form method="post">
+    {{ ui.csrf() }}
+    <div class="mb-3">
+      <label class="form-label" for="name">Name</label>
+      <input class="form-control" id="name" name="name" value="{{ values.name }}" required minlength="2" maxlength="80">
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="email">Email</label>
+      <input class="form-control" type="email" id="email" name="email" value="{{ values.email }}" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="role">Role</label>
+      <select class="form-select" id="role" name="role">
+        {% for key, label in ROLE_LABELS.items() %}
+        <option value="{{ key }}" {{ 'selected' if values.role == key }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="password">Password{% if editing %} <span class="text-secondary">(leave blank to keep the current one)</span>{% endif %}</label>
+      <input class="form-control" type="password" id="password" name="password" minlength="8" {{ '' if editing else 'required' }}>
+    </div>
+    <button class="btn btn-primary" type="submit">Save</button>
+    <a class="btn btn-link" href="{{ url_for('auth.users') }}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

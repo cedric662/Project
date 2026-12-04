@@ -1,0 +1,61 @@
+{% extends "layout.html" %}
+{% import "components.html" as ui %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+{{ ui.page_header("Settings", "Your account, and where your emails and calendar come from.") }}
+
+<div class="row">
+  <div class="col-lg-7">
+    <div class="th-card">
+      <h2 class="h6">Microsoft 365 (Outlook email and Calendar)</h2>
+      {% if account %}
+        <p class="mb-2"><span class="badge text-bg-success">Signed in</span> as <b>{{ account.account_email }}</b>
+          <span class="text-secondary small">since {{ account.connected_at[:16] }}</span></p>
+        <ul class="small mb-3">
+          <li>Your whole Outlook Inbox and your Calendar sync straight from Microsoft, every 3 minutes.</li>
+          <li>Only emails with <b>{{ config.TASK_TAG }}</b> in the subject go to the AI. Everything else just shows in your Inbox, for you only.</li>
+          <li>Power Automate is <b>no longer used</b> for your mailbox{% if uses_power_automate %}: your Excel files are now skipped. You can switch the flows off in Power Automate{% endif %}.</li>
+        </ul>
+        <form method="post" action="{{ url_for('microsoft.disconnect') }}" onsubmit="return confirm('Sign out of Microsoft? Your saved Microsoft sign-in is deleted and the Power Automate files are used again.')">
+          {{ ui.csrf() }}<button class="btn btn-outline-danger btn-sm">Sign out of Microsoft</button>
+        </form>
+      {% elif configured %}
+        <p>Sign in once with your work Microsoft account. After that your Inbox and Calendar sync automatically, and the Power Automate setup is no longer needed.</p>
+        <a class="btn btn-primary" href="{{ url_for('microsoft.connect') }}">Sign in with Microsoft</a>
+        <p class="small text-secondary mt-2 mb-0">Microsoft asks you to allow: read your profile, read your mail, read and add calendar events.
+          Names and IDs are masked before any AI step.</p>
+      {% else %}
+        <p class="mb-2"><span class="badge text-bg-secondary">Not available yet</span></p>
+        <p>Microsoft sign-in needs an app registered in the company's Microsoft Entra, approved by IT. Until then, email and calendar
+          come in through Power Automate{% if uses_power_automate %} (that's what you are using now){% endif %}.</p>
+        <div class="d-flex flex-wrap gap-2">
+          <a class="btn btn-primary btn-sm" href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noopener">Sign in to Microsoft Entra</a>
+          {% if current_user.can_manage_users() %}
+          <a class="btn btn-outline-primary btn-sm" href="{{ url_for('microsoft.settings') }}">Add the Entra app details</a>
+          {% endif %}
+        </div>
+        <ol class="small text-secondary mt-2 mb-0">
+          <li>Sign in to Microsoft Entra with a work account that may register apps (at CLA: IT).</li>
+          <li>New registration, redirect URI (Web) <code>http://localhost:5000/microsoft/callback</code>.</li>
+          <li>Copy the Application (client) ID, Directory (tenant) ID and a client secret into <b>Add the Entra app details</b>.</li>
+          <li>Come back here: the <b>Sign in with Microsoft</b> button appears for everyone.</li>
+        </ol>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="th-card">
+      <h2 class="h6">Your account</h2>
+      <p class="mb-1"><b>{{ current_user.name }}</b></p>
+      <p class="mb-1 small">{{ current_user.email }}</p>
+      <p class="mb-0 small text-secondary">{{ current_user.role_label }}</p>
+    </div>
+    <div class="th-card">
+      <h2 class="h6">Your mail in Task Hub</h2>
+      <p class="mb-1">{{ synced }} email(s) belong to you.</p>
+      <p class="small text-secondary mb-0">Source: {% if account %}Microsoft (direct){% elif uses_power_automate %}Power Automate (Excel file){% else %}none yet{% endif %}.
+        The real text of your emails is deleted after {{ config.ORIGINAL_RETENTION_DAYS }} days.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

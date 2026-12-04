@@ -1,0 +1,72 @@
+{% extends "layout.html" %}
+{% import "components.html" as ui %}
+{% block title %}Engagements{% endblock %}
+{% block content %}
+{{ ui.page_header("Engagements", "Each engagement is a client project. People only see tasks for engagements they are on.") }}
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <form class="d-flex gap-2" method="get">
+    <input class="form-control" type="search" id="live-search" name="q" value="{{ search }}" placeholder="Search code, client or service line" aria-label="Search engagements">
+    <button class="btn btn-outline-secondary">Search</button>
+  </form>
+  <a class="btn btn-outline-primary ms-auto" href="{{ url_for('engagements.export') }}">Export task register (Excel)</a>
+  {% if current_user.can_review() %}
+  <a class="btn btn-primary" href="{{ url_for('engagements.new') }}">New engagement</a>
+  {% endif %}
+</div>
+
+<div class="th-card">
+  <table class="table table-hover align-middle mb-0" id="engagement-table">
+    <thead><tr><th>Code</th><th>Client</th><th>Service line</th><th>Manager</th><th>Team</th><th>Open tasks</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for e in engagements %}
+      <tr>
+        <td><a href="{{ url_for('engagements.detail', engagement_id=e.engagement_id) }}">{{ e.code }}</a></td>
+        <td>{{ e.client_name }}</td>
+        <td>{{ e.service_line|capitalize }}</td>
+        <td>{{ e.manager_name or '—' }}</td>
+        <td>{{ e.member_count }}</td>
+        <td>{{ e.open_tasks }}</td>
+        <td>{{ e.status|capitalize }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="text-secondary">No engagements found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="small text-secondary mt-2 mb-0" id="no-match" hidden>No engagement matches what you typed.</p>
+</div>
+
+{% if current_user.can_review() %}
+<div class="th-card" style="max-width: 640px">
+  <h2 class="h6">Import engagements from Excel</h2>
+  <p class="small text-secondary">Download the template, fill in one engagement per row, then upload it. Every row is checked; bad rows are reported and skipped.</p>
+  <form method="post" action="{{ url_for('engagements.import_excel') }}" enctype="multipart/form-data" class="d-flex flex-wrap gap-2">
+    {{ ui.csrf() }}
+    <a class="btn btn-outline-secondary" href="{{ url_for('engagements.template') }}">Download template</a>
+    <input class="form-control w-auto" type="file" name="file" accept=".xlsx" required aria-label="Excel file">
+    <button class="btn btn-primary">Upload</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+// Real-time filter: hides rows that do not contain what is typed. No page reload.
+(function () {
+  const box = document.getElementById("live-search");
+  const rows = Array.from(document.querySelectorAll("#engagement-table tbody tr"));
+  const empty = document.getElementById("no-match");
+  box.addEventListener("input", () => {
+    const text = box.value.trim().toLowerCase();
+    let shown = 0;
+    rows.forEach((row) => {
+      const match = row.textContent.toLowerCase().includes(text);
+      row.hidden = !match;
+      if (match) shown += 1;
+    });
+    empty.hidden = shown > 0;
+  });
+})();
+</script>
+{% endblock %}

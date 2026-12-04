@@ -1,0 +1,64 @@
+{% extends "layout.html" %}
+{% import "components.html" as ui %}
+{% block title %}Board{% endblock %}
+{% block content %}
+{{ ui.page_header("Board", "Drag a card to change its status. Each list is sorted by priority score.") }}
+
+<form class="d-flex flex-wrap gap-2 mb-3" method="get">
+  <select class="form-select w-auto" name="engagement" onchange="this.form.submit()" aria-label="Filter by engagement">
+    <option value="">All engagements</option>
+    {% for id, code in engagements %}<option value="{{ id }}" {{ 'selected' if id == engagement_id }}>{{ code }}</option>{% endfor %}
+  </select>
+  <div class="form-check align-self-center">
+    <input class="form-check-input" type="checkbox" id="mine" name="mine" value="1" {{ 'checked' if mine }} onchange="this.form.submit()">
+    <label class="form-check-label" for="mine">My tasks only</label>
+  </div>
+  <a class="btn btn-outline-primary ms-auto" href="{{ url_for('review.task_new') }}">New task</a>
+</form>
+
+<div class="th-board">
+  {% for item in lists %}
+  <div class="th-column {{ 'th-column-custom' if item.column_id }}" data-status="{{ item.status }}" data-column-id="{{ item.column_id or '' }}">
+    <h2>{{ item.name }} <span class="text-secondary">({{ item.tasks|length }})</span></h2>
+    {% if item.column_id %}<div class="th-column-sub">under {{ STATUS_LABELS[item.status] }}</div>{% endif %}
+    <div class="th-column-body">
+      {% for t in item.tasks %}{{ ui.task_card(t) }}{% endfor %}
+    </div>
+    {% if item.column_id and current_user.can_review() %}
+    <details class="th-column-menu">
+      <summary>List options</summary>
+      <form method="post" action="{{ url_for('board.column_edit', column_id=item.column_id) }}" class="mt-2">
+        {{ ui.csrf() }}
+        <input class="form-control form-control-sm mb-1" name="name" value="{{ item.name }}" required minlength="2" maxlength="40" aria-label="List name">
+        <select class="form-select form-select-sm mb-1" name="base_status" aria-label="Belongs to status">
+          {% for s in board_statuses %}<option value="{{ s }}" {{ 'selected' if s == item.status }}>{{ STATUS_LABELS[s] }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-sm btn-outline-primary w-100">Save</button>
+      </form>
+      <div class="d-flex gap-1 mt-1">
+        <form method="post" action="{{ url_for('board.column_move', column_id=item.column_id, direction='left') }}">{{ ui.csrf() }}<button class="btn btn-sm btn-outline-secondary" title="Move left">&larr;</button></form>
+        <form method="post" action="{{ url_for('board.column_move', column_id=item.column_id, direction='right') }}">{{ ui.csrf() }}<button class="btn btn-sm btn-outline-secondary" title="Move right">&rarr;</button></form>
+        <form method="post" action="{{ url_for('board.column_delete', column_id=item.column_id) }}" class="ms-auto" onsubmit="return confirm('Delete this list? Its cards go back to {{ STATUS_LABELS[item.status] }}.')">{{ ui.csrf() }}<button class="btn btn-sm btn-outline-danger">Delete</button></form>
+      </div>
+    </details>
+    {% endif %}
+  </div>
+  {% endfor %}
+
+  {% if current_user.can_review() %}
+  <div class="th-column th-column-add">
+    <h2>+ Add a list</h2>
+    <form method="post" action="{{ url_for('board.column_add') }}">
+      {{ ui.csrf() }}
+      <input class="form-control form-control-sm mb-2" name="name" placeholder="e.g. Waiting on bank" required minlength="2" maxlength="40" aria-label="New list name">
+      <label class="small text-secondary mb-1" for="new-base">Put it after</label>
+      <select class="form-select form-select-sm mb-2" id="new-base" name="base_status">
+        {% for s in board_statuses %}<option value="{{ s }}">{{ STATUS_LABELS[s] }}</option>{% endfor %}
+      </select>
+      <button class="btn btn-sm btn-primary w-100">Add list</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/kanban.js') }}"></script>{% endblock %}

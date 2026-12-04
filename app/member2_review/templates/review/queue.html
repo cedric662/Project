@@ -1,0 +1,72 @@
+{% extends "layout.html" %}
+{% import "components.html" as ui %}
+{% block title %}Review queue{% endblock %}
+{% block content %}
+{{ ui.page_header("Review queue", "Tasks found in messages wait here. Nothing reaches the board until a manager confirms it.") }}
+
+{% if suggestions %}
+<div class="th-card">
+  <h2 class="h6">Updates suggested by follow-up messages</h2>
+  <table class="table align-middle mb-0">
+    <thead><tr><th>Task</th><th>Suggested change</th><th>Why</th><th class="text-end">Decision</th></tr></thead>
+    <tbody>
+    {% for s in suggestions %}
+      <tr>
+        <td><a href="{{ url_for('review.task_detail', task_id=s.task_id) }}">{{ s.task_action }}</a></td>
+        <td>
+          {% if s.field == 'due_date' %}Deadline: {{ s.current_due or 'none' }} → <strong>{{ s.new_value }}</strong>
+          {% elif s.field == 'status' %}Status → <strong>{{ STATUS_LABELS[s.new_value] }}</strong>
+          {% else %}Mark as <strong>chased</strong> (raises priority){% endif %}
+        </td>
+        <td class="small">{{ s.reason }}</td>
+        <td class="text-end text-nowrap">
+          <form class="d-inline" method="post" action="{{ url_for('review.decide_suggestion', suggestion_id=s.suggestion_id, decision='accept') }}">{{ ui.csrf() }}<button class="btn btn-sm btn-success">Accept</button></form>
+          <form class="d-inline" method="post" action="{{ url_for('review.decide_suggestion', suggestion_id=s.suggestion_id, decision='dismiss') }}">{{ ui.csrf() }}<button class="btn btn-sm btn-outline-secondary">Dismiss</button></form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+  <h2 class="h5 mb-0 me-auto">New suggested tasks ({{ tasks|length }})</h2>
+  <a class="btn btn-sm {{ 'btn-secondary' if only_flagged else 'btn-outline-secondary' }}" href="{{ url_for('review.queue', flagged='' if only_flagged else '1') }}">{{ 'Show all' if only_flagged else 'Only flagged' }}</a>
+  <button class="btn btn-sm btn-success" form="bulk-form">Confirm selected</button>
+  <a class="btn btn-sm btn-outline-primary" href="{{ url_for('review.task_new') }}">Add task by hand</a>
+</div>
+
+<form id="bulk-form" method="post" action="{{ url_for('review.bulk_confirm') }}">{{ ui.csrf() }}</form>
+
+{% for t in tasks %}
+<div class="th-card">
+  <div class="d-flex gap-3 align-items-start">
+    <input class="form-check-input mt-1" type="checkbox" name="task_ids" value="{{ t.task_id }}" form="bulk-form"
+           {{ 'disabled' if t.flag_list or not t.owner_id }} aria-label="Select task">
+    <div class="flex-grow-1">
+      <div class="fw-semibold">{{ t.action }}</div>
+      <div class="small text-secondary">
+        {{ t.engagement_code or 'No engagement' }} · Owner: {{ t.owner_name or '—' }} · Due: {{ t.due_date or '—' }}
+        · From: {{ t.requested_by or '—' }} · Confidence: {{ '%d'|format((t.confidence or 0) * 100) }}%
+      </div>
+      <div class="mt-1">{{ ui.flag_badges(t) }}</div>
+      {% if t.evidence_quote %}<div class="small fst-italic mt-1">"{{ t.evidence_quote }}"</div>{% endif %}
+    </div>
+    <div class="text-nowrap">
+      <a class="btn btn-sm btn-primary" href="{{ url_for('review.confirm', task_id=t.task_id) }}">Review</a>
+      <form class="d-inline-flex gap-1" method="post" action="{{ url_for('review.dismiss', task_id=t.task_id) }}">
+        {{ ui.csrf() }}
+        <select class="form-select form-select-sm" name="reason" required aria-label="Dismiss reason">
+          <option value="">Dismiss because…</option>
+          {% for r in dismiss_reasons %}<option>{{ r }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-sm btn-outline-danger">Dismiss</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="th-card text-secondary">Nothing to review. Import a message or click "Sync now" on the Capture page.</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,41 @@
+{# The task form fields, shared by confirm.html and task_form.html #}
+<div class="mb-3">
+  <label class="form-label" for="action">Task</label>
+  <input class="form-control" id="action" name="action" value="{{ values.action }}" required minlength="5" maxlength="200">
+</div>
+<div class="row">
+  <div class="col-md-6 mb-3">
+    <label class="form-label" for="owner_id">Owner (who is responsible)</label>
+    <select class="form-select" id="owner_id" name="owner_id" required {{ 'disabled' if lock_owner }}>
+      <option value="">Choose…</option>
+      {% for p in people %}<option value="{{ p.user_id }}" {{ 'selected' if p.user_id == values.owner_id }}>{{ p.name }} ({{ ROLE_LABELS[p.role] }})</option>{% endfor %}
+    </select>
+    {% if lock_owner %}<input type="hidden" name="owner_id" value="{{ values.owner_id }}"><div class="form-text">To change the owner, request a handover on the task page.</div>{% endif %}
+  </div>
+  <div class="col-md-6 mb-3">
+    <label class="form-label" for="engagement_id">Engagement</label>
+    <select class="form-select" id="engagement_id" name="engagement_id">
+      <option value="">None</option>
+      {% for e in engagements %}<option value="{{ e.engagement_id }}" {{ 'selected' if e.engagement_id == values.engagement_id }}>{{ e.code }} · {{ e.client_name }}</option>{% endfor %}
+    </select>
+  </div>
+</div>
+<div class="row">
+  <div class="col-md-4 mb-3">
+    <label class="form-label" for="due_date">Deadline</label>
+    <input class="form-control" type="date" id="due_date" name="due_date" value="{{ values.due_date or '' }}">
+  </div>
+  <div class="col-md-4 mb-3">
+    <label class="form-label" for="effort_hours">Effort (hours)</label>
+    <input class="form-control" type="number" id="effort_hours" name="effort_hours" value="{{ values.effort_hours }}" min="0.25" max="200" step="0.25" required>
+  </div>
+  {% if current_user.can_review() %}
+  <div class="col-md-4 mb-3">
+    <label class="form-label" for="manager_rank">Manager rank</label>
+    <select class="form-select" id="manager_rank" name="manager_rank">
+      <option value="">Not ranked</option>
+      {% for n in range(1, 6) %}<option value="{{ n }}" {{ 'selected' if values.manager_rank == n }}>{{ n }}{{ ' (most important)' if n == 1 }}</option>{% endfor %}
+    </select>
+  </div>
+  {% endif %}
+</div>

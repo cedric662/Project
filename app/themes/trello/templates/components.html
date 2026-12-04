@@ -1,0 +1,45 @@
+{# THEME: trello - reusable pieces. Same macro names as themes/default. #}
+
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro page_header(title, subtitle=None) %}
+<div class="th-page-header">
+  <h1>{{ title }}</h1>
+  {% if subtitle %}<p class="mb-0">{{ subtitle }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro status_badge(task) %}<span class="th-status th-status-{{ task.status }}">{{ task.status_label }}</span>{% endmacro %}
+
+{% macro priority_badge(task) %}
+{% set s = task.priority_score %}
+<span class="th-priority {{ 'th-priority-high' if s >= 60 else ('th-priority-mid' if s >= 30 else 'th-priority-low') }}" title="Priority score {{ s }} out of 100">{{ s }}</span>
+{% endmacro %}
+
+{% macro flag_badges(task) %}
+{% for f in task.flag_list %}<span class="th-flag me-1">{{ FLAG_LABELS.get(f, f) }}</span>{% endfor %}
+{% endmacro %}
+
+{% macro due(task) %}
+{% if task.due_date %}<span class="{{ 'th-overdue' if task.is_overdue }}">{{ task.due_date }}{% if task.is_overdue %} (overdue){% endif %}</span>{% else %}<span class="text-secondary">no deadline</span>{% endif %}
+{% endmacro %}
+
+{% macro avatar(name) %}<span class="th-avatar th-avatar-sm" title="{{ name or 'Nobody' }}">{{ (name or '?').split()|map('first')|join|upper }}</span>{% endmacro %}
+
+{# A card on the board: coloured labels on top, title, then due chip and owner avatar. #}
+{% macro task_card(task) %}
+{% set s = task.priority_score %}
+<div class="th-task-card {{ 'th-task-overdue' if task.is_overdue }}" draggable="true" data-task-id="{{ task.task_id }}">
+  <div class="th-labels">
+    {% if task.status != 'done' %}<span class="th-label {{ 'th-label-red' if s >= 60 else ('th-label-amber' if s >= 30 else 'th-label-grey') }}" title="Priority score {{ s }} out of 100">Priority {{ s }}</span>{% endif %}
+    {% if task.engagement_code %}<span class="th-label th-label-blue">{{ task.engagement_code }}</span>{% endif %}
+    {% if task.status == 'with_client' %}<span class="th-label th-label-purple">Client</span>{% endif %}
+  </div>
+  <a class="th-task-title" href="{{ url_for('review.task_detail', task_id=task.task_id) }}">{{ task.action }}</a>
+  <div class="th-card-foot">
+    {% if task.due_date %}<span class="th-chip {{ 'th-chip-late' if task.is_overdue else ('th-chip-done' if task.status == 'done') }}" title="Deadline">{{ task.due_date[5:] | replace('-', '/') }}{{ ' late' if task.is_overdue }}</span>{% endif %}
+    {% if task.holder_display not in (task.owner_name, 'Nobody yet') %}<span class="th-chip" title="Who has it right now">with {{ task.holder_display.split()[0] }}</span>{% endif %}
+    <span class="ms-auto">{{ avatar(task.owner_name) }}</span>
+  </div>
+</div>
+{% endmacro %}

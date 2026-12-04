@@ -1,0 +1,74 @@
+{% extends "layout.html" %}
+{% import "components.html" as ui %}
+{% block title %}{{ engagement.code }}{% endblock %}
+{% block content %}
+{{ ui.page_header(engagement.code ~ " · " ~ engagement.client_name, engagement.service_line|capitalize ~ " · Manager: " ~ (engagement.manager_name or '—')) }}
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a class="btn btn-outline-primary" href="{{ url_for('board.board', engagement=engagement.engagement_id) }}">Open on board</a>
+  <a class="btn btn-outline-primary" href="{{ url_for('engagements.export', engagement=engagement.engagement_id) }}">Export tasks (Excel)</a>
+  {% if current_user.can_review() %}
+  <a class="btn btn-outline-secondary" href="{{ url_for('engagements.edit', engagement_id=engagement.engagement_id) }}">Edit</a>
+  <form method="post" action="{{ url_for('engagements.delete', engagement_id=engagement.engagement_id) }}" onsubmit="return confirm('Delete {{ engagement.code }}?')">
+    {{ ui.csrf() }}<button class="btn btn-outline-danger">Delete</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="row">
+  <div class="col-lg-5">
+    <div class="th-card">
+      <h2 class="h6">Details</h2>
+      <dl class="row small mb-0">
+        <dt class="col-5">Financial year</dt><dd class="col-7">{{ engagement.financial_year or '—' }}</dd>
+        <dt class="col-5">Timeline</dt><dd class="col-7">{{ engagement.start_date or '—' }} to {{ engagement.end_date or '—' }}</dd>
+        <dt class="col-5">Check-in every</dt><dd class="col-7">{{ engagement.check_in_days }} day(s)</dd>
+        <dt class="col-5">Status</dt><dd class="col-7">{{ engagement.status|capitalize }}</dd>
+      </dl>
+    </div>
+    <div class="th-card">
+      <h2 class="h6">Team ({{ members|length }})</h2>
+      {% for m in members %}
+      <div class="d-flex align-items-center mb-1">
+        <span class="flex-grow-1">{{ m.name }} <span class="small text-secondary">{{ ROLE_LABELS[m.role] }}</span></span>
+        {% if current_user.can_review() and m.user_id != engagement.manager_id %}
+        <form method="post" action="{{ url_for('engagements.member_remove', engagement_id=engagement.engagement_id, user_id=m.user_id) }}">
+          {{ ui.csrf() }}<button class="btn btn-sm btn-outline-danger">Remove</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endfor %}
+      {% if current_user.can_review() and candidates %}
+      <form method="post" action="{{ url_for('engagements.member_add', engagement_id=engagement.engagement_id) }}" class="d-flex gap-2 mt-2">
+        {{ ui.csrf() }}
+        <select class="form-select form-select-sm" name="user_id" required aria-label="Person to add">
+          <option value="">Add a person…</option>
+          {% for u in candidates %}<option value="{{ u.user_id }}">{{ u.name }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-sm btn-primary">Add</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="th-card">
+      <h2 class="h6">Tasks ({{ tasks|length }})</h2>
+      <table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Task</th><th>Owner</th><th>Status</th><th>Due</th></tr></thead>
+        <tbody>
+        {% for t in tasks %}
+          <tr>
+            <td><a href="{{ url_for('review.task_detail', task_id=t.task_id) }}">{{ t.action }}</a></td>
+            <td>{{ t.owner_name or '—' }}</td>
+            <td>{{ ui.status_badge(t) }}</td>
+            <td class="text-nowrap">{{ ui.due(t) }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="text-secondary">No tasks yet.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

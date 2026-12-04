@@ -1,0 +1,38 @@
+{% extends "layout.html" %}
+{% import "components.html" as ui %}
+{% block title %}Redaction rules{% endblock %}
+{% block content %}
+{{ ui.page_header("Redaction rules", "Extra names to hide before the AI step. Client names, staff names, NRIC, emails, phone numbers and amounts are already hidden automatically.") }}
+<div class="th-card" style="max-width: 760px">
+  <form method="post" class="row g-2 mb-3">
+    {{ ui.csrf() }}
+    <div class="col-md-6"><input class="form-control" name="term" placeholder="Word or name to hide, e.g. Project Falcon" required minlength="3" maxlength="80"></div>
+    <div class="col-md-3"><select class="form-select" name="label">{% for l in labels %}<option>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><button class="btn btn-primary w-100">Add rule</button></div>
+  </form>
+  <table class="table align-middle mb-0">
+    <thead><tr><th>Hide this</th><th>Shown to AI as</th><th>Added by</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rules %}
+      <tr>
+        {# the inputs belong to the form in the last cell through the form="" attribute #}
+        <td><input class="form-control form-control-sm" form="rule-{{ r.rule_id }}" name="term" value="{{ r.term }}" required minlength="3" maxlength="80"></td>
+        <td><select class="form-select form-select-sm" form="rule-{{ r.rule_id }}" name="label">{% for l in labels %}<option {{ 'selected' if l == r.label }}>{{ l }}</option>{% endfor %}</select></td>
+        <td>{{ r.created_by_name or '—' }}</td>
+        <td class="text-end text-nowrap">
+          <form class="d-inline" id="rule-{{ r.rule_id }}" method="post" action="{{ url_for('capture.rule_edit', rule_id=r.rule_id) }}">
+            {{ ui.csrf() }}<button class="btn btn-sm btn-outline-secondary">Save</button>
+          </form>
+          <form class="d-inline" method="post" action="{{ url_for('capture.rule_delete', rule_id=r.rule_id) }}">
+            {{ ui.csrf() }}<button class="btn btn-sm btn-outline-danger">Delete</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="4" class="text-secondary">No extra rules yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<a class="btn btn-link" href="{{ url_for('capture.sources') }}">Back to messages</a>
+{% endblock %}

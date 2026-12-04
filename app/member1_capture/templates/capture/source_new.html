@@ -1,0 +1,33 @@
+{% extends "layout.html" %}
+{% import "components.html" as ui %}
+{% block title %}Import a message{% endblock %}
+{% block content %}
+{{ ui.page_header("Import a message", "The text is redacted first, then checked for tasks.") }}
+<div class="th-card" style="max-width: 720px">
+  <form method="post" enctype="multipart/form-data">
+    {{ ui.csrf() }}
+    <div class="mb-3">
+      <label class="form-label" for="engagement_id">Engagement <span class="text-secondary">(optional; a code like [ENG-001] in the subject is detected automatically)</span></label>
+      <select class="form-select" id="engagement_id" name="engagement_id">
+        <option value="">Detect automatically</option>
+        {% for e in engagements %}<option value="{{ e.engagement_id }}">{{ e.code }} · {{ e.client_name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="file">Upload an email file (.eml, .pdf or .txt)</label>
+      <input class="form-control" type="file" id="file" name="file" accept=".eml,.pdf,.txt">
+    </div>
+    <p class="text-center text-secondary">or</p>
+    <div class="mb-3">
+      <label class="form-label" for="kind">Paste text from</label>
+      <select class="form-select mb-2" id="kind" name="kind">
+        <option value="note">Meeting notes</option>
+        <option value="teams">Teams message</option>
+      </select>
+      <textarea class="form-control" name="text" rows="8" placeholder="Hi Aly, please send the bank confirmations by Friday."></textarea>
+    </div>
+    <button class="btn btn-primary" type="submit">Import</button>
+    <a class="btn btn-link" href="{{ url_for('capture.sources') }}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

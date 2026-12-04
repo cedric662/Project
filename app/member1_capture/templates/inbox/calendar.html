@@ -1,0 +1,47 @@
+{% extends "layout.html" %}
+{% import "components.html" as ui %}
+{% block title %}Calendar{% endblock %}
+{% block content %}
+{% include "inbox/_style.html" %}
+{% include "inbox/_tabs.html" %}
+<div class="ib">
+  <div class="ib cal" style="border:0; border-radius:0; flex:1; height:auto; min-height:0">
+    <div class="cal-bar">
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('inbox.index', view='calendar') }}">Today</a>
+      <a class="btn btn-sm btn-light" href="{{ url_for('inbox.index', view='calendar', week=prev_week) }}" aria-label="Previous week">‹</a>
+      <a class="btn btn-sm btn-light" href="{{ url_for('inbox.index', view='calendar', week=next_week) }}" aria-label="Next week">›</a>
+      <h2>{{ week.strftime('%d %b') }} – {{ days[6].date.strftime('%d %b %Y') }}</h2>
+      <a class="btn btn-sm btn-outline-primary ms-auto" href="{{ url_for('meetings.index') }}">+ New meeting room</a>
+    </div>
+    <div class="cal-head">
+      <div></div>
+      {% for d in days %}<div class="{{ 'today' if d.date == today }}">{{ d.date.strftime('%a') }}<b>{{ d.date.day }}</b></div>{% endfor %}
+    </div>
+    <div class="cal-scroll">
+      <div class="cal-grid">
+        <div class="cal-hours">{% for h in hours %}<div>{{ '%02d:00' % h }}</div>{% endfor %}</div>
+        {% for d in days %}
+        <div class="cal-col {{ 'today' if d.date == today }}" style="height: {{ hours|length * 52 }}px">
+          {% for e in d.events %}
+          <a class="cal-ev" style="top: {{ '%.2f' % e.top }}%; height: {{ '%.2f' % e.height }}%"
+             href="{{ url_for('meetings.room', meeting_id=e.m.meeting_id) }}" title="{{ e.m.subject }} · {{ e.m.when }}">
+            <b>{{ e.m.subject }}</b>{{ e.start.strftime('%H:%M') }}{% if e.m.engagement_code %} · {{ e.m.engagement_code }}{% endif %}{% if e.m.is_online %} · online{% endif %}
+          </a>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <aside class="ib-day" aria-label="Today">
+    <h6>Today · {{ today.strftime('%a %d %b') }}</h6>
+    {% for m in agenda %}
+      <a class="ib-ev" href="{{ url_for('meetings.room', meeting_id=m.meeting_id) }}"><b>{{ m.subject }}</b>
+        <small>{{ m.start_at[11:16] }}{% if m.end_at %}–{{ m.end_at[11:16] }}{% endif %}{% if m.engagement_code %} · {{ m.engagement_code }}{% endif %}</small></a>
+    {% else %}
+      <p class="small text-secondary">No meetings today.</p>
+    {% endfor %}
+    <p class="small text-secondary mt-3">Meetings come from your Outlook Calendar (Sync now) or are made on the Meetings page. Click one to open its room and status brief.</p>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "layout.html" %}
+{% import "components.html" as ui %}
+{% block title %}Check-ins{% endblock %}
+{% block content %}
+{{ ui.page_header("Check-ins", "One click every 2 days per task, so your manager does not have to ask.") }}
+
+<h2 class="h5">Waiting for your update ({{ due|length }})</h2>
+{% for t in due %}
+<div class="th-card">
+  <div class="fw-semibold"><a href="{{ url_for('review.task_detail', task_id=t.task_id) }}">{{ t.action }}</a></div>
+  <div class="small text-secondary mb-2">{{ t.engagement_code or 'No engagement' }} · {{ t.status_label }} · Due: {{ ui.due(t) }}</div>
+  <form method="post" action="{{ url_for('board.checkin_answer', task_id=t.task_id) }}" class="row g-2">
+    {{ ui.csrf() }}
+    <div class="col-md-5"><input class="form-control form-control-sm" name="note" maxlength="300" placeholder="Optional note"></div>
+    <div class="col-md-7"><input class="form-control form-control-sm" name="review_link" maxlength="300" placeholder="Link to your work (only for Ready for review)"></div>
+    <div class="col-12 d-flex flex-wrap gap-2">
+      {% for key, label in answers.items() %}
+      <button class="btn btn-sm {{ 'btn-success' if key == 'on_track' else 'btn-outline-secondary' }}" name="answer" value="{{ key }}">{{ label }}</button>
+      {% endfor %}
+    </div>
+  </form>
+</div>
+{% else %}
+<div class="th-card text-secondary">You are up to date.</div>
+{% endfor %}
+
+<h2 class="h5 mt-4">Your recent check-ins</h2>
+<div class="th-card">
+  <table class="table table-sm align-middle mb-0">
+    <thead><tr><th>When</th><th>Task</th><th>Answer</th><th>Note</th><th></th></tr></thead>
+    <tbody>
+    {% for c in history %}
+      <tr>
+        <td class="text-nowrap">{{ c.answered_at[:16] }}</td>
+        <td>{{ c.task_action }}</td>
+        <td>{{ answers[c.answer] }}</td>
+        <td><input class="form-control form-control-sm" form="checkin-{{ c.checkin_id }}" name="note" value="{{ c.note or '' }}" maxlength="300" aria-label="Note"></td>
+        <td class="text-end text-nowrap">
+          <form class="d-inline" id="checkin-{{ c.checkin_id }}" method="post" action="{{ url_for('board.checkin_edit', checkin_id=c.checkin_id) }}">{{ ui.csrf() }}<button class="btn btn-sm btn-outline-secondary">Save note</button></form>
+          <form class="d-inline" method="post" action="{{ url_for('board.checkin_delete', checkin_id=c.checkin_id) }}">{{ ui.csrf() }}<button class="btn btn-sm btn-outline-danger">Delete</button></form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="text-secondary">None yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

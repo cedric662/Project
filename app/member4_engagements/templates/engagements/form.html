@@ -1,0 +1,62 @@
+{% extends "layout.html" %}
+{% import "components.html" as ui %}
+{% block title %}{{ 'Edit engagement' if editing else 'New engagement' }}{% endblock %}
+{% block content %}
+{{ ui.page_header('Edit engagement' if editing else 'New engagement', "Set the timeline and how often the team checks in, at the start.") }}
+<div class="th-card" style="max-width: 760px">
+  <form method="post">
+    {{ ui.csrf() }}
+    <div class="row">
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="code">Code</label>
+        <input class="form-control" id="code" name="code" value="{{ values.code }}" required pattern="[A-Za-z]{2,6}-[0-9]{2,5}" placeholder="ENG-001">
+      </div>
+      <div class="col-md-8 mb-3">
+        <label class="form-label" for="client_name">Client name</label>
+        <input class="form-control" id="client_name" name="client_name" value="{{ values.client_name }}" required minlength="2" maxlength="120">
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="service_line">Service line</label>
+        <select class="form-select" id="service_line" name="service_line">
+          {% for s in service_lines %}<option value="{{ s }}" {{ 'selected' if values.service_line == s }}>{{ s|capitalize }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="financial_year">Financial year</label>
+        <input class="form-control" id="financial_year" name="financial_year" value="{{ values.financial_year or '' }}" maxlength="10" placeholder="FY2026">
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="manager_id">Manager</label>
+        <select class="form-select" id="manager_id" name="manager_id" required>
+          {% for m in managers %}<option value="{{ m.user_id }}" {{ 'selected' if values.manager_id == m.user_id }}>{{ m.name }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="start_date">Start date</label>
+        <input class="form-control" type="date" id="start_date" name="start_date" value="{{ values.start_date or '' }}">
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="end_date">End date</label>
+        <input class="form-control" type="date" id="end_date" name="end_date" value="{{ values.end_date or '' }}">
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="check_in_days">Check-in every (days)</label>
+        <input class="form-control" type="number" id="check_in_days" name="check_in_days" value="{{ values.check_in_days }}" min="1" max="14" required>
+      </div>
+    </div>
+    <div class="mb-3" style="max-width: 240px">
+      <label class="form-label" for="status">Status</label>
+      <select class="form-select" id="status" name="status">
+        <option value="active" {{ 'selected' if values.status == 'active' }}>Active</option>
+        <option value="closed" {{ 'selected' if values.status == 'closed' }}>Closed</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" type="submit">Save</button>
+    <a class="btn btn-link" href="{{ url_for('engagements.detail', engagement_id=editing.engagement_id) if editing else url_for('engagements.index') }}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

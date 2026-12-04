@@ -1,0 +1,61 @@
+/* THEME: default (temporary). All colours live in these variables.
+   A new design only needs to change this file and layout.html. */
+:root {
+  --th-brand: #1f3a5f;
+  --th-brand-ink: #ffffff;
+  --th-page: #f4f6f9;
+  --th-card: #ffffff;
+  --th-border: #dde3ea;
+  --th-ink: #1c2530;
+  --th-danger: #c0392b;
+}
+
+body { background: var(--th-page); color: var(--th-ink); }
+.th-navbar { background: var(--th-brand); }
+.th-navbar .navbar-brand, .th-navbar .nav-link, .th-navbar .navbar-text { color: var(--th-brand-ink); }
+.th-navbar .nav-link:hover { text-decoration: underline; }
+.th-bell { background: rgba(255,255,255,.15); color: var(--th-brand-ink); }
+.th-main { padding: 20px 24px 60px; }
+.th-page-header { margin-bottom: 18px; }
+.th-page-header h1 { font-size: 1.6rem; margin-bottom: 2px; }
+
+.th-card { background: var(--th-card); border: 1px solid var(--th-border); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+.th-stat { text-align: center; }
+.th-stat .th-stat-number { font-size: 2rem; font-weight: 700; line-height: 1.1; }
+.th-overdue { color: var(--th-danger); font-weight: 600; }
+
+/* Status colours */
+.th-status { font-weight: 600; }
+.th-status-suggested { background: #6c757d; }
+.th-status-dismissed { background: #adb5bd; }
+.th-status-todo { background: #495057; }
+.th-status-in_progress { background: #1d6fb8; }
+.th-status-pending_clarification { background: #b7791f; }
+.th-status-with_client { background: #7b4bb3; }
+.th-status-with_reviewer { background: #0f8a8a; }
+.th-status-done { background: #2e8540; }
+
+.th-priority-high { background: var(--th-danger); }
+.th-priority-mid { background: #b7791f; }
+.th-priority-low { background: #6c757d; }
+
+/* Kanban board */
+.th-board { display: grid; grid-template-columns: repeat(6, minmax(220px, 1fr)); gap: 12px; overflow-x: auto; }
+.th-column { background: #e9edf2; border-radius: 10px; padding: 10px; min-height: 320px; }
+.th-column h2 { font-size: .95rem; font-weight: 700; margin: 2px 4px 10px; }
+.th-column.th-drop-target { outline: 2px dashed var(--th-brand); }
+.th-task-card { cursor: grab; margin-bottom: 10px; padding: 10px 12px; }
+.th-task-card.th-task-overdue { border-left: 4px solid var(--th-danger); }
+.th-task-title { font-weight: 600; color: var(--th-ink); text-decoration: none; }
+.th-task-title:hover { text-decoration: underline; }
+
+.th-workload { height: 10px; background: #e9edf2; border-radius: 5px; overflow: hidden; }
+.th-workload > div { height: 100%; background: #1d6fb8; }
+.th-workload > div.th-over { background: var(--th-danger); }
+.th-redacted { white-space: pre-wrap; font-family: ui-monospace, Consolas, monospace; font-size: .85rem; background: #f8f9fb; border: 1px solid var(--th-border); border-radius: 8px; padding: 12px; }
+
+/* custom lists added by managers */
+.th-column-sub { font-size: 11.5px; color: var(--th-ink-soft, #616161); margin: -6px 8px 8px; }
+.th-column-menu { margin: 4px 4px 0; font-size: 12.5px; }
+.th-column-menu summary { color: var(--th-ink-soft, #616161); cursor: pointer; }
+.th-column-add { background: rgba(255, 255, 255, .55); }

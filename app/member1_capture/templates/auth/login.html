@@ -1,0 +1,28 @@
+{% extends "layout.html" %}
+{% import "components.html" as ui %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<div class="th-card mx-auto mt-4" style="max-width: 420px">
+  <h1 class="h4 mb-3">Log in</h1>
+  <form method="post">
+    {{ ui.csrf() }}
+    <div class="mb-3">
+      <label class="form-label" for="email">Email</label>
+      <input class="form-control" type="email" id="email" name="email" required autofocus>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="password">Password</label>
+      <input class="form-control" type="password" id="password" name="password" required>
+    </div>
+    <button class="btn btn-primary w-100" type="submit">Log in</button>
+  </form>
+  <hr>
+  <p class="small text-secondary mb-1">Demo accounts (password for all: <code>password123</code>)</p>
+  <ul class="small text-secondary mb-0">
+    <li>mei.lim@cla.test (Manager)</li>
+    <li>aly.tan@cla.test (Associate)</li>
+    <li>dana.wong@cla.test (Director)</li>
+    <li>ada.ng@cla.test (IT Admin)</li>
+  </ul>
+</div>
+{% endblock %}

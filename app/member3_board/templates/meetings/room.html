@@ -1,0 +1,76 @@
+{% extends "layout.html" %}
+{% import "components.html" as ui %}
+{% block title %}{{ meeting.subject }}{% endblock %}
+{% block content %}
+{{ ui.page_header(meeting.subject, meeting.when ~ (' · ' ~ meeting.location if meeting.location else '')) }}
+{% if meeting.cancelled %}<div class="alert alert-warning">This meeting was cancelled in Outlook.</div>{% endif %}
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  {% if meeting.join_url %}
+  <button type="button" class="btn btn-primary" id="join-side">Join call + brief side by side</button>
+  <a class="btn btn-outline-primary" href="{{ meeting.join_url }}" target="_blank" rel="noopener">Join in a new tab</a>
+  {% endif %}
+  <button type="button" class="btn btn-outline-primary" id="pop-brief">Pop out brief</button>
+  <button type="button" class="btn btn-outline-secondary" onclick="window.print()">Print brief</button>
+</div>
+
+<div class="row">
+  <div class="col-lg-8">
+    <div class="th-card">
+      <h2 class="h6">Status brief {% if meeting.engagement_code %}· {{ meeting.engagement_code }} {{ meeting.client_name }}{% endif %}</h2>
+      {% include "meetings/_brief.html" %}
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="th-card">
+      <h2 class="h6">Agenda and notes</h2>
+      {% if meeting.agenda %}<div class="small mb-2" style="white-space: pre-wrap">{{ meeting.agenda }}</div>{% else %}<p class="small text-secondary">No agenda yet.</p>{% endif %}
+      <p class="small text-secondary mb-0">{% if meeting.organizer %}Organiser: {{ meeting.organizer }}<br>{% endif %}{{ 'From Outlook Calendar' if meeting.source == 'outlook' else 'Room made in Task Hub' }}</p>
+    </div>
+    {% if can_edit %}
+    <details class="th-card">
+      <summary class="fw-semibold">Edit room</summary>
+      <form method="post" action="{{ url_for('meetings.edit', meeting_id=meeting.meeting_id) }}" class="mt-2">
+        {{ ui.csrf() }}
+        {% if meeting.source == 'manual' %}
+        <label class="form-label small mb-1" for="e-subject">Subject</label>
+        <input class="form-control mb-2" id="e-subject" name="subject" value="{{ meeting.subject }}" required>
+        <div class="row g-2">
+          <div class="col-6"><label class="form-label small mb-1" for="e-start">Starts</label><input class="form-control mb-2" id="e-start" type="datetime-local" name="start_at" value="{{ meeting.start_at[:16]|replace(' ', 'T') }}" required></div>
+          <div class="col-6"><label class="form-label small mb-1" for="e-end">Ends</label><input class="form-control mb-2" id="e-end" type="datetime-local" name="end_at" value="{{ (meeting.end_at or '')[:16]|replace(' ', 'T') }}"></div>
+        </div>
+        {% else %}<input type="hidden" name="subject" value="{{ meeting.subject }}"><p class="small text-secondary">Time and subject come from Outlook.</p>{% endif %}
+        <label class="form-label small mb-1" for="e-link">Teams or Zoom link</label>
+        <input class="form-control mb-2" id="e-link" name="join_url" value="{{ meeting.join_url or '' }}">
+        <label class="form-label small mb-1" for="e-loc">Location</label>
+        <input class="form-control mb-2" id="e-loc" name="location" value="{{ meeting.location or '' }}">
+        <label class="form-label small mb-1" for="e-eng">Project</label>
+        <select class="form-select mb-2" id="e-eng" name="engagement_id">
+          <option value="">None</option>
+          {% for e in engagements %}<option value="{{ e.engagement_id }}" {{ 'selected' if e.engagement_id == meeting.engagement_id }}>{{ e.code }} · {{ e.client_name }}</option>{% endfor %}
+        </select>
+        <label class="form-label small mb-1" for="e-agenda">Agenda and notes</label>
+        <textarea class="form-control mb-2" id="e-agenda" name="agenda" rows="4">{{ meeting.agenda or '' }}</textarea>
+        <button class="btn btn-primary">Save</button>
+      </form>
+      <form method="post" action="{{ url_for('meetings.delete', meeting_id=meeting.meeting_id) }}" class="mt-2" onsubmit="return confirm('Remove this meeting room?')">
+        {{ ui.csrf() }}<button class="btn btn-sm btn-outline-danger">{{ 'Delete room' if meeting.source == 'manual' else 'Hide here' }}</button>
+      </form>
+    </details>
+    {% endif %}
+  </div>
+</div>
+<script>
+  // Karen's idea: the call on the left, the brief on the right. Browsers can't put a page inside the
+  // Teams / Zoom app, so we open the call and a narrow brief window next to each other.
+  (function () {
+    const briefUrl = "{{ url_for('meetings.brief', meeting_id=meeting.meeting_id) }}";
+    const joinUrl = {{ (meeting.join_url or '')|tojson }};
+    const w = 420, h = Math.min(window.screen.availHeight, 900), left = window.screen.availWidth - w;
+    function popBrief() { window.open(briefUrl, "taskhub-brief", `width=${w},height=${h},left=${left},top=0`); }
+    document.getElementById("pop-brief").addEventListener("click", popBrief);
+    const join = document.getElementById("join-side");
+    if (join) join.addEventListener("click", () => { window.open(joinUrl, "_blank", "noopener"); popBrief(); });
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "layout.html" %}
+{% import "components.html" as ui %}
+{% block title %}Microsoft 365{% endblock %}
+{% block content %}
+{{ ui.page_header("Microsoft 365", "Connect Outlook mail, Teams chats and your Outlook Calendar.") }}
+
+{% if not configured %}
+<div class="th-card" style="max-width: 760px">
+  <h2 class="h6">One-time setup</h2>
+  <p><a class="btn btn-outline-primary btn-sm" href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noopener">Sign in to Microsoft Entra</a>
+    <span class="small text-secondary ms-1">opens App registrations in a new tab. Register the app there, then paste its details below.</span></p>
+  {% if current_user.can_manage_users() %}
+  <p>Do this once and everyone else just clicks "Connect". Register the app at entra.microsoft.com
+     (steps in <code>docs/CONNECT_MICROSOFT.md</code>), then paste the two values here.</p>
+  <p class="mb-1 small">Redirect URI to enter in the registration:</p>
+  <p><code>{{ callback_url }}</code></p>
+  <form method="post" action="{{ url_for('microsoft.setup') }}">
+    {{ ui.csrf() }}
+    <div class="mb-2">
+      <label class="form-label" for="client_id">Application (client) ID</label>
+      <input class="form-control" id="client_id" name="client_id" required placeholder="1a2b3c4d-1234-1234-1234-1a2b3c4d5e6f">
+    </div>
+    <div class="mb-2">
+      <label class="form-label" for="client_secret">Client secret value</label>
+      <input class="form-control" type="password" id="client_secret" name="client_secret" required autocomplete="off">
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="tenant">Tenant <span class="text-secondary">(leave as common unless IT says otherwise)</span></label>
+      <input class="form-control" id="tenant" name="tenant" value="common">
+    </div>
+    <button class="btn btn-primary">Save setup</button>
+  </form>
+  {% else %}
+  <p class="mb-0">Microsoft is not set up yet. Ask a director or the IT admin to open this page and complete the one-time setup.
+     Until then you can still use "Sync now", upload or paste on the Capture page.</p>
+  {% endif %}
+</div>
+
+{% elif not account %}
+<div class="th-card" style="max-width: 760px">
+  <h2 class="h6">Connect your account</h2>
+  <p>You will sign in on Microsoft's own page. The app asks to: read your mail and manage mail folders, read and write your calendar{% if teams_enabled %}, and read your Teams chats{% endif %}. It never sees your password.</p>
+  <a class="btn btn-primary" href="{{ url_for('microsoft.connect') }}">Connect Microsoft account</a>
+  <p class="small text-secondary mt-2 mb-0">One click, then sign in. Your "Task Hub" mail folder is found or created for you.</p>
+</div>
+
+{% else %}
+<div class="row">
+  <div class="col-lg-6">
+    <div class="th-card">
+      <h2 class="h6">Connected as {{ account.account_email }}</h2>
+      {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+      <form method="post" action="{{ url_for('microsoft.disconnect') }}">
+        {{ ui.csrf() }}<button class="btn btn-sm btn-outline-danger">Disconnect</button>
+      </form>
+    </div>
+
+    <div class="th-card">
+      <h2 class="h6">Outlook mail</h2>
+      <p class="small">Only mail in one folder is read. Move emails that should become tasks into the <strong>{{ folder_name }}</strong> folder
+        in Outlook (it was created for you), or set an Outlook rule to move them automatically.</p>
+      <form method="post" action="{{ url_for('microsoft.choose_folder') }}" class="d-flex gap-2 mb-2">
+        {{ ui.csrf() }}
+        <select class="form-select" name="folder_id" required aria-label="Outlook folder">
+          <option value="">Choose a folder…</option>
+          {% for f in folders %}<option value="{{ f.id }}" {{ 'selected' if f.id == account.mail_folder_id }}>{{ f.displayName }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-outline-primary text-nowrap">Save folder</button>
+      </form>
+      <form method="post" action="{{ url_for('microsoft.sync_outlook') }}">
+        {{ ui.csrf() }}<button class="btn btn-primary" {{ 'disabled' if not account.mail_folder_id }}>Sync Outlook now</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="th-card">
+      <h2 class="h6">Teams chats</h2>
+      {% if teams_enabled %}
+      <p class="small">Only chat messages that contain <strong>{{ tag }}</strong> are imported, from your 30 most recent chats.
+        Example: <em>"{{ tag }} Hi Aly, please send the listing by Friday"</em>.</p>
+      <form method="post" action="{{ url_for('microsoft.sync_teams') }}">
+        {{ ui.csrf() }}<button class="btn btn-primary">Sync Teams now</button>
+      </form>
+      {% else %}
+      <p class="small text-secondary mb-0">Switched off (MS_ENABLE_TEAMS = 0).</p>
+      {% endif %}
+    </div>
+
+    <div class="th-card">
+      <h2 class="h6">Outlook Calendar</h2>
+      <ul class="small mb-0">
+        <li>When a task you own is confirmed with a deadline, it is added to your calendar with a 15-minute reminder.</li>
+        <li>If the deadline changes the event moves; when the task is done the event is removed.</li>
+        <li>You get a pop-up here 15 minutes before any meeting in your Outlook Calendar.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% if configured and setup_source == 'setup page' and current_user.can_manage_users() %}
+<form method="post" action="{{ url_for('microsoft.setup') }}" class="d-inline" onsubmit="return confirm('Remove the Microsoft setup for everyone?')">
+  {{ ui.csrf() }}<input type="hidden" name="clear" value="1"><button class="btn btn-sm btn-outline-danger">Remove Microsoft setup</button>
+</form>
+{% endif %}
+<a class="btn btn-link" href="{{ url_for('capture.sources') }}">Back to messages</a>
+{% endblock %}

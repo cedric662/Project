@@ -1,0 +1,69 @@
+{% extends "layout.html" %}
+{% import "components.html" as ui %}
+{% block title %}Capture{% endblock %}
+{% block content %}
+{{ ui.page_header("Capture and redaction", "Where tasks come in: sync settings, Power Automate files, uploads and the import log. The AI only ever sees redacted text. To read your emails, use the Inbox.") }}
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <form method="post" action="{{ url_for('capture.sync_now') }}">
+    {{ ui.csrf() }}<button class="btn btn-primary">Sync now</button>
+  </form>
+  <a class="btn btn-outline-primary" href="{{ url_for('capture.source_new') }}">Import or paste a message</a>
+  <a class="btn btn-outline-primary" href="{{ url_for('microsoft.settings') }}">Microsoft 365 (Outlook, Teams, Calendar)</a>
+  {% if current_user.can_review() %}
+  <a class="btn btn-outline-secondary" href="{{ url_for('capture.rules') }}">Redaction rules</a>
+  {% endif %}
+</div>
+<p class="small text-secondary">This log lists emails that went to the AI ({{ config.TASK_TAG }} in the subject, a reply in a task thread, or "Send to Task Hub"). Every other email is only in the Inbox. "Sync now" reads files in <code>{{ inbox_dir }}</code>. Live Outlook and Teams sync is on the Microsoft 365 page. Task finder in use: <strong>{{ ai_provider }}</strong>.</p>
+
+{% if current_user.can_review() %}
+<details class="th-card">
+  <summary class="fw-semibold">Power Automate files
+    {% for key, label in excel_kinds.items() %}{% if excel_files[key] %}<span class="badge text-bg-success ms-1">{{ label }}</span>{% endif %}{% endfor %}
+    {% if not (excel_files.path or excel_files.meetings_path) %}<span class="text-secondary fw-normal">(not set)</span>{% endif %}</summary>
+  {% if pa_paused %}
+  <div class="alert alert-info small mt-2 mb-2">Paused: {{ mailbox_owner }} signed in with Microsoft on the Settings page, so their
+    Inbox and Calendar now sync directly and these files are skipped. You can switch the two flows off in Power Automate.</div>
+  {% endif %}
+  <p class="small mt-2 mb-2">Full paths of the OneDrive-synced Excel files the Power Automate flows write into.
+     Sync now reads all of them. Setup steps: <code>docs/POWER_AUTOMATE_SETUP.md</code>.</p>
+  <form method="post" action="{{ url_for('capture.excel_source') }}">
+    {{ ui.csrf() }}
+    {% for key, label in excel_kinds.items() %}
+    <label class="form-label small mb-1" for="xl-{{ key }}">{{ label }}</label>
+    <input class="form-control mb-2" id="xl-{{ key }}" name="{{ key }}" value="{{ excel_files[key] }}" placeholder="C:\Users\you\OneDrive\TaskHub_{{ {'path': 'Emails', 'meetings_path': 'Meetings'}[key] }}.xlsx">
+    {% endfor %}
+    <p class="small text-secondary mb-2">The email flow copies every email you receive. Saving makes you the mailbox
+      owner: your untagged emails show only in your Inbox and are not sent to the AI.
+      {% if mailbox_owner %}Mailbox owner now: <b>{{ mailbox_owner }}</b>.{% else %}<b>No mailbox owner yet: click Save once.</b>{% endif %}</p>
+    <button class="btn btn-outline-primary">Save</button>
+  </form>
+</details>
+{% endif %}
+
+<div class="th-card">
+  <table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Subject</th><th>From</th><th>Channel</th><th>Engagement</th><th>Sent</th><th>Result</th><th>Tasks</th></tr></thead>
+    <tbody>
+    {% for s in sources %}
+      <tr>
+        <td><a href="{{ url_for('capture.source_detail', source_id=s.source_id) }}">{{ s.subject or '(no subject)' }}</a></td>
+        <td>{{ s.sender or '—' }}</td>
+        <td>{{ s.channel }}</td>
+        <td>{{ s.engagement_code or '—' }}</td>
+        <td>{{ (s.sent_at or s.imported_at)[:16] }}</td>
+        <td>
+          {% if s.status == 'processed' %}<span class="badge text-bg-success">Processed</span>
+          {% elif s.status == 'fyi' %}<span class="badge text-bg-secondary">FYI</span>
+          {% elif s.status == 'blocked' %}<span class="badge text-bg-danger">Blocked</span>
+          {% else %}<span class="badge text-bg-warning">Failed</span>{% endif %}
+        </td>
+        <td>{{ s.task_count }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="text-secondary">No messages yet. Click "Sync now" to read the sample emails.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

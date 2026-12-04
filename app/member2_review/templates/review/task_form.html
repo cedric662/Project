@@ -1,0 +1,15 @@
+{% extends "layout.html" %}
+{% import "components.html" as ui %}
+{% block title %}{{ 'Edit task' if task else 'New task' }}{% endblock %}
+{% block content %}
+{{ ui.page_header('Edit task' if task else 'New task', None if task else 'You can give a task to anyone, including your manager.') }}
+<div class="th-card" style="max-width: 760px">
+  <form method="post">
+    {{ ui.csrf() }}
+    {% set lock_owner = (task is not none) and not current_user.can_review() %}
+    {% include "review/_task_fields.html" %}
+    <button class="btn btn-primary" type="submit">Save</button>
+    <a class="btn btn-link" href="{{ url_for('review.task_detail', task_id=task.task_id) if task else url_for('board.board') }}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

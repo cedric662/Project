@@ -1,0 +1,54 @@
+{% extends "layout.html" %}
+{% import "components.html" as ui %}
+{% block title %}Message{% endblock %}
+{% block content %}
+{{ ui.page_header(source.subject or "(no subject)", "From " ~ (source.sender or "unknown") ~ " · " ~ source.channel ~ " · " ~ (source.sent_at or source.imported_at)) }}
+
+<div class="row">
+  <div class="col-lg-7">
+    <div class="th-card">
+      <h2 class="h6">What the AI step saw (redacted)</h2>
+      <div class="th-redacted">{{ source.redacted_body }}</div>
+      <p class="small text-secondary mt-2 mb-0">Masked: {{ source.mask_counts or 'nothing' }}. The real text is only shown to the people on the email, in the Inbox, and is deleted after {{ config.ORIGINAL_RETENTION_DAYS }} days.</p>
+    </div>
+    {% if source.status != 'processed' %}
+    <div class="th-card">
+      <h2 class="h6">Result: {{ source.status|upper }}</h2>
+      <p>{{ source.status_reason }}</p>
+      {% if source.status in ('fyi', 'failed') %}
+      <form method="post" action="{{ url_for('capture.source_rescue', source_id=source.source_id) }}" class="d-flex gap-2">
+        {{ ui.csrf() }}
+        <input class="form-control" name="action" placeholder="This is actually a task: describe it" required minlength="5" maxlength="200">
+        <button class="btn btn-outline-primary text-nowrap">Add as task</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+  <div class="col-lg-5">
+    <div class="th-card">
+      <h2 class="h6">Tasks from this message</h2>
+      {% for t in tasks %}
+        <div class="mb-2">{{ ui.status_badge(t) }} <a href="{{ url_for('review.task_detail', task_id=t.task_id) }}">{{ t.action }}</a></div>
+      {% else %}
+        <p class="text-secondary mb-0">None.</p>
+      {% endfor %}
+    </div>
+    <div class="th-card">
+      <h2 class="h6">Engagement</h2>
+      <form method="post" action="{{ url_for('capture.source_edit', source_id=source.source_id) }}" class="d-flex gap-2">
+        {{ ui.csrf() }}
+        <select class="form-select" name="engagement_id">
+          <option value="">None</option>
+          {% for e in engagements %}<option value="{{ e.engagement_id }}" {{ 'selected' if e.engagement_id == source.engagement_id }}>{{ e.code }} · {{ e.client_name }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-outline-primary">Save</button>
+      </form>
+    </div>
+    <form method="post" action="{{ url_for('capture.source_delete', source_id=source.source_id) }}" onsubmit="return confirm('Delete this message and its suggested tasks?')">
+      {{ ui.csrf() }}<button class="btn btn-outline-danger">Delete message</button>
+      <a class="btn btn-link" href="{{ url_for('capture.sources') }}">Back</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

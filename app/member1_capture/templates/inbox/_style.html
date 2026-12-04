@@ -1,0 +1,62 @@
+<style>
+  /* Outlook-style inbox. Uses the theme's colours when they exist, with fallbacks for the default theme. */
+  .ib { --ac: var(--th-accent, #0f6cbd); --ac-soft: var(--th-accent-soft, #e8f1fb); --ln: var(--th-line, #e0e0e0);
+        --soft: var(--th-ink-soft, #616161); display: flex; height: calc(100vh - 110px); min-height: 520px;
+        background: #fff; border: 1px solid var(--ln); border-radius: 10px; overflow: hidden; font-size: 13.5px; }
+  .ib-tabs { display: flex; gap: 4px; margin-bottom: 10px; align-items: center; }
+  .ib-tabs a { padding: 6px 14px; border-radius: 6px; text-decoration: none; color: var(--th-ink, #242424); font-weight: 600; }
+  .ib-tabs a.on { background: var(--th-accent-soft, #e8f1fb); color: var(--th-accent-dark, #0f548c); }
+  .ib-tabs .ib-sync { margin-left: 0; }
+  .ib-folders { flex: 0 0 190px; border-right: 1px solid var(--ln); padding: 10px 6px; background: #fafafa; overflow-y: auto; }
+  .ib-folders h6 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); margin: 6px 10px 8px; }
+  .ib-folders a { display: flex; justify-content: space-between; padding: 6px 10px; border-radius: 6px; color: inherit; text-decoration: none; }
+  .ib-folders a:hover { background: #f0f0f0; }
+  .ib-folders a.on { background: var(--ac-soft); font-weight: 600; }
+  .ib-folders .n { color: var(--soft); font-size: 12px; }
+  .ib-list { flex: 0 0 340px; border-right: 1px solid var(--ln); display: flex; flex-direction: column; min-width: 0; }
+  .ib-search { padding: 10px; border-bottom: 1px solid var(--ln); }
+  .ib-items { overflow-y: auto; flex: 1; }
+  .ib-item { display: block; padding: 10px 12px 10px 14px; border-bottom: 1px solid #f0f0f0; color: inherit; text-decoration: none; border-left: 3px solid transparent; }
+  .ib-item:hover { background: #f7f7f7; color: inherit; }
+  .ib-item.on { background: var(--ac-soft); border-left-color: var(--ac); }
+  .ib-row { display: flex; justify-content: space-between; gap: 8px; }
+  .ib-from { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ib-time { color: var(--soft); font-size: 12px; white-space: nowrap; }
+  .ib-subj { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ac); }
+  .ib-prev { color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; }
+  .ib-tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px; background: #eee; color: #444; margin-right: 4px; }
+  .ib-tag.task { background: #dff6dd; color: #0e700e; } .ib-tag.fyi { background: #f0f0f0; color: #616161; }
+  .ib-tag.block { background: #fde7e9; color: #a4262c; } .ib-tag.ch { background: var(--ac-soft); color: var(--ac); }
+  .ib-read { flex: 1; overflow-y: auto; padding: 20px 26px; min-width: 0; }
+  .ib-read h2 { font-size: 20px; font-weight: 600; margin-bottom: 12px; }
+  .ib-head { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
+  .ib-av { width: 40px; height: 40px; border-radius: 50%; background: var(--ac-soft); color: var(--ac); display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none; }
+  .ib-body { white-space: pre-wrap; line-height: 1.55; border-top: 1px solid var(--ln); padding-top: 14px; }
+  .ib-box { border: 1px solid var(--ln); border-radius: 8px; padding: 12px 14px; margin-top: 18px; }
+  .ib-empty { color: var(--soft); text-align: center; margin-top: 80px; }
+  .ib-day { flex: 0 0 250px; border-left: 1px solid var(--ln); padding: 14px; background: #fafafa; overflow-y: auto; }
+  .ib-day h6 { font-weight: 700; margin-bottom: 10px; }
+  .ib-ev { display: block; border-left: 4px solid var(--ac); background: #fff; border-radius: 6px; padding: 8px 10px; margin-bottom: 8px;
+           box-shadow: 0 1px 2px rgba(0,0,0,.08); color: inherit; text-decoration: none; }
+  .ib-ev:hover { color: inherit; background: var(--ac-soft); }
+  .ib-ev small { display: block; color: var(--soft); }
+  /* calendar week grid */
+  .cal { flex-direction: column; }
+  .cal-bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--ln); }
+  .cal-bar h2 { font-size: 17px; margin: 0; font-weight: 600; }
+  .cal-head { display: grid; grid-template-columns: 56px repeat(7, 1fr); border-bottom: 1px solid var(--ln); }
+  .cal-head div { padding: 6px 8px; font-size: 12px; color: var(--soft); }
+  .cal-head b { display: block; font-size: 20px; color: var(--th-ink, #242424); font-weight: 600; }
+  .cal-head .today b { color: #fff; background: var(--ac); border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; }
+  .cal-scroll { flex: 1; overflow-y: auto; }
+  .cal-grid { display: grid; grid-template-columns: 56px repeat(7, 1fr); position: relative; }
+  .cal-hours div:first-child { transform: none; }
+  .cal-hours div { height: 52px; font-size: 11px; color: var(--soft); text-align: right; padding-right: 6px; transform: translateY(-7px); }
+  .cal-col { position: relative; border-left: 1px solid var(--ln);
+             background: repeating-linear-gradient(to bottom, transparent 0 51px, #ececec 51px 52px); }
+  .cal-col.today { background-color: #fbfbff; }
+  .cal-ev { position: absolute; left: 3px; right: 3px; background: var(--ac-soft); border-left: 4px solid var(--ac); border-radius: 4px;
+            padding: 3px 6px; font-size: 12px; overflow: hidden; color: inherit; text-decoration: none; }
+  .cal-ev:hover { color: inherit; filter: brightness(.96); }
+  .cal-ev b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>

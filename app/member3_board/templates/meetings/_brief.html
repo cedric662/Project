@@ -1,0 +1,26 @@
+{# The status brief for one meeting. Used in the room page and the pop-out window. #}
+{% if not brief %}
+  <p class="text-secondary mb-0">Link this meeting to a project to see its brief.</p>
+{% else %}
+  <div class="d-flex flex-wrap gap-3 mb-3 small">
+    <span><strong>{{ brief.open }}</strong> open</span>
+    <span class="{{ 'th-overdue fw-semibold' if brief.overdue }}"><strong>{{ brief.overdue|length }}</strong> overdue</span>
+    <span><strong>{{ brief.client_questions|length }}</strong> waiting on client</span>
+    <span><strong>{{ brief.blocked|length }}</strong> blocked</span>
+    <span><strong>{{ brief.done_since|length }}</strong> done since {{ brief.since_label }}</span>
+  </div>
+  {% macro task_line(t, extra='') %}
+    <li class="mb-1"><a href="{{ url_for('review.task_detail', task_id=t.task_id) }}" target="_top">{{ t.action }}</a>
+      <span class="small text-secondary">· {{ t.owner_name or 'Nobody' }}{% if t.due_date %} · due {{ t.due_date }}{% endif %}{{ extra }}</span>
+      {% set c = brief.checkins.get(t.task_id) %}{% if c and c.note %}<div class="small text-secondary">Last update: {{ answers.get(c.answer, c.answer) }}, "{{ c.note }}"</div>{% endif %}</li>
+  {% endmacro %}
+  <h3 class="h6 mt-2">Ask the client</h3>
+  <ul class="ps-3">{% for t in brief.client_questions %}{{ task_line(t, ' · ' ~ t.status_label) }}{% else %}<li class="text-secondary small">Nothing waiting on the client.</li>{% endfor %}</ul>
+  <h3 class="h6">Overdue</h3>
+  <ul class="ps-3">{% for t in brief.overdue %}{{ task_line(t) }}{% else %}<li class="text-secondary small">Nothing overdue.</li>{% endfor %}</ul>
+  {% if brief.blocked %}<h3 class="h6">Blocked (from check-ins)</h3><ul class="ps-3">{% for t in brief.blocked %}{{ task_line(t) }}{% endfor %}</ul>{% endif %}
+  <h3 class="h6">Due in the week after the meeting</h3>
+  <ul class="ps-3">{% for t in brief.due_soon %}{{ task_line(t, ' · ' ~ t.status_label) }}{% else %}<li class="text-secondary small">Nothing due.</li>{% endfor %}</ul>
+  <h3 class="h6">Done since {{ brief.since_label }}</h3>
+  <ul class="ps-3 mb-0">{% for t in brief.done_since %}{{ task_line(t) }}{% else %}<li class="text-secondary small">Nothing finished yet.</li>{% endfor %}</ul>
+{% endif %}

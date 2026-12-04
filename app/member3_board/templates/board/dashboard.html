@@ -1,0 +1,91 @@
+{% extends "layout.html" %}
+{% import "components.html" as ui %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+{{ ui.page_header("Dashboard", "Where every piece of work is right now, without asking anyone.") }}
+{% if current_user.can_review() %}
+<div class="d-flex gap-2 mb-3"><a class="btn btn-sm btn-primary" href="{{ url_for('board.weekly') }}">Weekly progress report</a></div>
+{% endif %}
+
+<div class="row">
+  <div class="col-6 col-md"><div class="th-card th-stat"><div class="th-stat-number">{{ stats.open }}</div>Open tasks</div></div>
+  <div class="col-6 col-md"><div class="th-card th-stat"><div class="th-stat-number">{{ stats.due_week }}</div>Due in 7 days</div></div>
+  <div class="col-6 col-md"><div class="th-card th-stat"><div class="th-stat-number th-overdue">{{ stats.overdue }}</div>Overdue</div></div>
+  <div class="col-6 col-md"><div class="th-card th-stat"><div class="th-stat-number">{{ stats.with_client }}</div>With client</div></div>
+  {% if stats.to_review is not none %}
+  <div class="col-6 col-md"><a class="text-decoration-none text-reset" href="{{ url_for('review.queue') }}"><div class="th-card th-stat"><div class="th-stat-number">{{ stats.to_review }}</div>To review</div></a></div>
+  {% endif %}
+</div>
+
+{% for c in conflicts %}
+<div class="alert alert-warning">Priority clash: <strong>{{ c.person }}</strong> has rank 1 tasks from {{ c.managers }}. Agree which comes first.</div>
+{% endfor %}
+
+<div class="row">
+  <div class="col-lg-8">
+    <form class="d-flex flex-wrap gap-2 align-items-center mb-2" method="get">
+      <span class="fw-semibold">Group by</span>
+      <div class="btn-group">
+        {% for key, label in [('engagement', 'Engagement'), ('person', 'Person'), ('deadline', 'Deadline')] %}
+        <a class="btn btn-sm {{ 'btn-primary' if group_by == key else 'btn-outline-primary' }}" href="{{ url_for('board.dashboard', group=key, line=line) }}">{{ label }}</a>
+        {% endfor %}
+      </div>
+      <input type="hidden" name="group" value="{{ group_by }}">
+      <select class="form-select form-select-sm w-auto ms-auto" name="line" onchange="this.form.submit()" aria-label="Service line">
+        <option value="">All service lines</option>
+        {% for l in lines %}<option value="{{ l }}" {{ 'selected' if l == line }}>{{ l|capitalize }}</option>{% endfor %}
+      </select>
+    </form>
+
+    {% for label, tasks in groups %}
+    <div class="th-card">
+      <h2 class="h6">{{ label }} <span class="text-secondary fw-normal">({{ tasks|length }})</span></h2>
+      <table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Score</th><th>Task</th><th>Owner</th><th>With now</th><th>Status</th><th>Due</th></tr></thead>
+        <tbody>
+        {% for t in tasks %}
+          <tr>
+            <td>{{ ui.priority_badge(t) }}</td>
+            <td><a href="{{ url_for('review.task_detail', task_id=t.task_id) }}">{{ t.action }}</a>
+              {% if t.task_id in behind %}<span class="badge text-bg-danger">Behind milestone</span>{% endif %}</td>
+            <td>{{ t.owner_name or '—' }}</td>
+            <td>{{ t.holder_display }}</td>
+            <td>{{ ui.status_badge(t) }}</td>
+            <td class="text-nowrap">{{ ui.due(t) }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="th-card text-secondary">No open tasks.</div>
+    {% endfor %}
+  </div>
+
+  <div class="col-lg-4">
+    <div class="th-card">
+      <h2 class="h6">Waiting on me</h2>
+      {% for t in waiting_on_me %}
+        <div class="small mb-1">{{ ui.status_badge(t) }} <a href="{{ url_for('review.task_detail', task_id=t.task_id) }}">{{ t.action }}</a> <span class="text-secondary">from {{ t.owner_name }}</span></div>
+      {% else %}<p class="small text-secondary mb-0">Nothing is waiting on you.</p>{% endfor %}
+    </div>
+
+    <div class="th-card">
+      <h2 class="h6">Team workload <span class="small text-secondary fw-normal">(open hours vs 40 h week)</span></h2>
+      {% for w in workload %}
+        <div class="small d-flex justify-content-between"><span>{{ w.name }}</span><span class="{{ 'th-overdue' if w.over }}">{{ w.hours }} h</span></div>
+        <div class="th-workload mb-2"><div class="{{ 'th-over' if w.over }}" style="width: {{ w.percent }}%"></div></div>
+      {% else %}<p class="small text-secondary mb-0">No open work.</p>{% endfor %}
+    </div>
+
+    {% if current_user.can_review() %}
+    <div class="th-card">
+      <h2 class="h6">Missed check-ins</h2>
+      {% for t in missed %}
+        <div class="small mb-1"><strong>{{ t.owner_name }}</strong> has not updated <a href="{{ url_for('review.task_detail', task_id=t.task_id) }}">{{ t.action }}</a></div>
+      {% else %}<p class="small text-secondary mb-0">Everyone is up to date.</p>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

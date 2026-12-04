@@ -1,0 +1,9 @@
+{% extends "layout.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="th-card mx-auto mt-5" style="max-width: 520px">
+  <h1 class="h3">{{ code }} · {{ title }}</h1>
+  <p>{{ message }}</p>
+  <a class="btn btn-primary" href="{{ url_for('home') }}">Back to home</a>
+</div>
+{% endblock %}

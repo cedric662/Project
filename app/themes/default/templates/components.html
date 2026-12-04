@@ -1,0 +1,40 @@
+{# Reusable pieces. Feature pages import these, so a new theme can restyle
+   every badge and card in ONE place:
+       {% import "components.html" as ui %}   then   {{ ui.status_badge(task) }}  #}
+
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro page_header(title, subtitle=None) %}
+<div class="th-page-header">
+  <h1>{{ title }}</h1>
+  {% if subtitle %}<p class="text-secondary mb-0">{{ subtitle }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro status_badge(task) %}<span class="badge th-status th-status-{{ task.status }}">{{ task.status_label }}</span>{% endmacro %}
+
+{% macro priority_badge(task) %}
+{% set s = task.priority_score %}
+<span class="badge th-priority {{ 'th-priority-high' if s >= 60 else ('th-priority-mid' if s >= 30 else 'th-priority-low') }}" title="Priority score">{{ s }}</span>
+{% endmacro %}
+
+{% macro flag_badges(task) %}
+{% for f in task.flag_list %}<span class="badge text-bg-warning me-1">{{ FLAG_LABELS.get(f, f) }}</span>{% endfor %}
+{% endmacro %}
+
+{% macro due(task) %}
+{% if task.due_date %}<span class="{{ 'th-overdue' if task.is_overdue }}">{{ task.due_date }}{% if task.is_overdue %} (overdue){% endif %}</span>{% else %}<span class="text-secondary">no deadline</span>{% endif %}
+{% endmacro %}
+
+{% macro task_card(task) %}
+<div class="th-card th-task-card {{ 'th-task-overdue' if task.is_overdue }}" draggable="true" data-task-id="{{ task.task_id }}">
+  <div class="d-flex justify-content-between align-items-start gap-2">
+    <a class="th-task-title" href="{{ url_for('review.task_detail', task_id=task.task_id) }}">{{ task.action }}</a>
+    {{ priority_badge(task) }}
+  </div>
+  <div class="small text-secondary mt-1">
+    {{ task.engagement_code or 'No engagement' }} · Owner: {{ task.owner_name or '—' }}<br>
+    With: <strong>{{ task.holder_display }}</strong> · Due: {{ due(task) }}
+  </div>
+</div>
+{% endmacro %}

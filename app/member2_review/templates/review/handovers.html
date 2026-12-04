@@ -1,0 +1,30 @@
+{% extends "layout.html" %}
+{% import "components.html" as ui %}
+{% block title %}Handovers{% endblock %}
+{% block content %}
+{{ ui.page_header("Handovers", "Ownership only moves when the new owner accepts.") }}
+<div class="th-card">
+  <table class="table align-middle mb-0">
+    <thead><tr><th>Task</th><th>From</th><th>To</th><th>Reason</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+    <tbody>
+    {% for h in handovers %}
+      <tr>
+        <td><a href="{{ url_for('review.task_detail', task_id=h.task_id) }}">{{ h.task_action }}</a></td>
+        <td>{{ h.from_name }}</td><td>{{ h.to_name }}</td><td>{{ h.reason }}</td>
+        <td>{{ h.status|capitalize }}</td>
+        <td class="text-end text-nowrap">
+          {% if h.status == 'pending' and h.to_user_id == current_user.user_id %}
+            <form class="d-inline" method="post" action="{{ url_for('review.handover_decide', handover_id=h.handover_id, decision='accept') }}">{{ ui.csrf() }}<button class="btn btn-sm btn-success">Accept</button></form>
+            <form class="d-inline" method="post" action="{{ url_for('review.handover_decide', handover_id=h.handover_id, decision='reject') }}">{{ ui.csrf() }}<button class="btn btn-sm btn-outline-danger">Decline</button></form>
+          {% elif h.status == 'pending' and h.from_user_id == current_user.user_id %}
+            <form class="d-inline" method="post" action="{{ url_for('review.handover_decide', handover_id=h.handover_id, decision='cancel') }}">{{ ui.csrf() }}<button class="btn btn-sm btn-outline-secondary">Cancel</button></form>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="text-secondary">No handovers yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

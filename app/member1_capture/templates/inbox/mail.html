@@ -1,0 +1,113 @@
+{% extends "layout.html" %}
+{% import "components.html" as ui %}
+{% block title %}Inbox{% endblock %}
+{% block content %}
+{% include "inbox/_style.html" %}
+{% include "inbox/_tabs.html" %}
+<div class="ib">
+  <nav class="ib-folders" aria-label="Folders">
+    <h6>Folders</h6>
+    {% for key, (label, _) in folders.items() %}
+      <a class="{{ 'on' if key == folder }}" href="{{ url_for('inbox.index', folder=key) }}"><span>{{ label }}</span><span class="n">{{ counts[key] }}</span></a>
+    {% endfor %}
+    <h6 class="mt-3">Other</h6>
+    <a href="{{ url_for('capture.source_new') }}"><span>+ Paste or upload</span></a>
+    <a href="{{ url_for('capture.sources') }}"><span>Capture settings</span></a>
+  </nav>
+
+  <section class="ib-list" aria-label="Messages">
+    <form class="ib-search" method="get">
+      <input type="hidden" name="folder" value="{{ folder }}">
+      <input class="form-control form-control-sm" name="q" value="{{ search }}" placeholder="Search subject, sender or text">
+    </form>
+    <div class="ib-items">
+      {% for m in messages %}
+      <a class="ib-item {{ 'on' if selected and m.source_id == selected.source_id }}" href="{{ url_for('inbox.index', folder=folder, q=search or None, id=m.source_id) }}">
+        <div class="ib-row"><span class="ib-from" title="{{ m.sender }}">{{ m.from_name or 'Unknown sender' }}</span><span class="ib-time">{{ (m.sent_at or m.imported_at)[5:16] | replace('T', ' ') }}</span></div>
+        <div class="ib-subj">{{ m.subject or '(no subject)' }}</div>
+        <div class="ib-prev">{{ m.preview }}</div>
+        <div class="mt-1">
+          <span class="ib-tag ch">{{ m.channel|capitalize }}</span>
+          {% if m.task_count %}<span class="ib-tag task">{{ m.task_count }} task{{ 's' if m.task_count > 1 }}</span>
+          {% elif m.held %}
+          {% elif m.status == 'fyi' %}<span class="ib-tag fyi">FYI</span>
+          {% elif m.status in ('blocked', 'failed') %}<span class="ib-tag block">{{ m.status|capitalize }}</span>{% endif %}
+          {% if m.engagement_code %}<span class="ib-tag">{{ m.engagement_code }}</span>{% endif %}
+        </div>
+      </a>
+      {% else %}
+      <p class="ib-empty">No messages here.<br>Click <b>Sync now</b> to pull in new ones.</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <article class="ib-read" aria-label="Reading pane">
+    {% if selected %}
+      <h2>{{ selected.subject or '(no subject)' }}</h2>
+      <div class="ib-head">
+        <div class="ib-av">{{ (selected.from_name or '?').split()|map('first')|join|upper|truncate(2, True, '') }}</div>
+        <div>
+          <div><b>{{ selected.sender or 'Unknown sender' }}</b></div>
+          <div class="small text-secondary">{{ selected.channel|capitalize }} · {{ selected.sent_at or selected.imported_at }}{% if selected.recipients %} · to {{ selected.recipients }}{% endif %}</div>
+        </div>
+      </div>
+      <div class="ib-body">{{ selected.body }}</div>
+      {% if selected.is_original %}
+      <details class="mt-2 small">
+        <summary class="text-secondary">This is your own email. Show what the AI saw (redacted)</summary>
+        <div class="ib-body mt-2">{{ selected.redacted_body }}</div>
+      </details>
+      <p class="small text-secondary mt-2">Only you and the other people on this email see the real text. It is deleted after
+        {{ config.ORIGINAL_RETENTION_DAYS }} days; the tasks stay.</p>
+      {% else %}
+      <p class="small text-secondary mt-2">You are not on this email, so names and IDs are masked. Masked here: {{ selected.mask_counts or 'nothing' }}.</p>
+      {% endif %}
+
+      <div class="ib-box">
+        <b>Tasks from this message</b>
+        {% if selected.held %}
+          <p class="text-secondary mb-2 mt-1">Not sent to the AI: this email has no {{ config.TASK_TAG }} tag. Only you and the people on it can see it.</p>
+          <form method="post" action="{{ url_for('capture.send_to_ai', source_id=selected.source_id) }}">
+            {{ ui.csrf() }}<button class="btn btn-sm btn-primary">Send to Task Hub</button>
+            <span class="small text-secondary ms-2">Masks names and IDs, then the AI looks for tasks.</span>
+          </form>
+        {% else %}
+        {% for t in tasks %}
+          <div class="mt-2">{{ ui.status_badge(t) }} <a href="{{ url_for('review.task_detail', task_id=t.task_id) }}">{{ t.action }}</a>
+            <span class="small text-secondary">· {{ t.owner_name or 'no owner' }} · {{ t.due_date or 'no deadline' }}</span></div>
+        {% else %}
+          <p class="text-secondary mb-2 mt-1">{{ 'Blocked: ' ~ selected.status_reason if selected.status in ('blocked','failed') else 'No task found (FYI).' }}</p>
+          {% if selected.status in ('fyi', 'failed') %}
+          <form method="post" action="{{ url_for('capture.source_rescue', source_id=selected.source_id) }}" class="d-flex gap-2">
+            {{ ui.csrf() }}
+            <input class="form-control form-control-sm" name="action" placeholder="This is a task: describe it" required minlength="5" maxlength="200">
+            <button class="btn btn-sm btn-outline-primary text-nowrap">Add as task</button>
+          </form>
+          {% endif %}
+        {% endfor %}
+        <a class="btn btn-sm btn-link px-0 mt-2" href="{{ url_for('capture.source_detail', source_id=selected.source_id) }}">Open full message page</a>
+        {% endif %}
+      </div>
+    {% else %}
+      <p class="ib-empty">Select a message to read it.</p>
+    {% endif %}
+  </article>
+
+  <aside class="ib-day" aria-label="My day">
+    <h6>My day · {{ today.strftime('%a %d %b') }}</h6>
+    {% for m in agenda %}
+      <a class="ib-ev" href="{{ url_for('meetings.room', meeting_id=m.meeting_id) }}"><b>{{ m.subject }}</b>
+        <small>{{ m.start_at[11:16] }}{% if m.end_at %}–{{ m.end_at[11:16] }}{% endif %}{% if m.engagement_code %} · {{ m.engagement_code }}{% endif %}</small></a>
+    {% else %}
+      <p class="small text-secondary">No meetings today.</p>
+    {% endfor %}
+    <h6 class="mt-3">Next 7 days</h6>
+    {% for m in upcoming %}
+      <a class="ib-ev" href="{{ url_for('meetings.room', meeting_id=m.meeting_id) }}"><b>{{ m.subject }}</b><small>{{ m.when }}</small></a>
+    {% else %}
+      <p class="small text-secondary">Nothing booked.</p>
+    {% endfor %}
+    <a class="small" href="{{ url_for('inbox.index', view='calendar') }}">Open calendar</a>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "layout.html" %}
+{% import "components.html" as ui %}
+{% block title %}Meetings{% endblock %}
+{% block content %}
+{{ ui.page_header("Meeting rooms", "Each client meeting gets a room: the join link plus a live status brief of the project. No chasing updates before the call.") }}
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <form method="post" action="{{ url_for('meetings.sync_calendar') }}">{{ ui.csrf() }}
+    <button class="btn btn-sm btn-primary" {{ 'disabled' if not calendar_path }}>Refresh from Outlook Calendar</button></form>
+  {% if not calendar_path %}<span class="small text-secondary align-self-center">Outlook Calendar file not set (Capture &rarr; Power Automate files).</span>{% endif %}
+</div>
+
+<div class="row">
+  <div class="col-lg-8">
+    <div class="th-card">
+      <h2 class="h6">Coming up (next 14 days)</h2>
+      {% for m in upcoming %}
+      <a class="d-flex gap-3 align-items-start text-reset text-decoration-none py-2 border-bottom" href="{{ url_for('meetings.room', meeting_id=m.meeting_id) }}">
+        <div class="text-nowrap small fw-semibold" style="min-width: 130px">{{ m.when }}</div>
+        <div class="flex-grow-1">
+          <div class="fw-semibold">{{ m.subject }}</div>
+          <div class="small text-secondary">
+            {% if m.engagement_code %}{{ m.engagement_code }} · {{ m.client_name }}{% else %}No project linked yet{% endif %}
+            {% if m.join_url %} · online{% endif %} · {{ 'from Outlook' if m.source == 'outlook' else 'made here' }}
+          </div>
+        </div>
+      </a>
+      {% else %}<p class="text-secondary mb-0">No meetings coming up.</p>{% endfor %}
+    </div>
+    {% if past %}
+    <div class="th-card">
+      <h2 class="h6">Last 14 days</h2>
+      {% for m in past %}
+      <div class="small py-1"><a href="{{ url_for('meetings.room', meeting_id=m.meeting_id) }}">{{ m.subject }}</a> <span class="text-secondary">{{ m.when }}{% if m.engagement_code %} · {{ m.engagement_code }}{% endif %}</span></div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  <div class="col-lg-4">
+    <div class="th-card">
+      <h2 class="h6">New meeting room</h2>
+      <form method="post" action="{{ url_for('meetings.create') }}">
+        {{ ui.csrf() }}
+        <label class="form-label small mb-1" for="m-subject">Subject</label>
+        <input class="form-control mb-2" id="m-subject" name="subject" required minlength="3" maxlength="200" placeholder="ENG-001 status call with client">
+        <div class="row g-2">
+          <div class="col-6"><label class="form-label small mb-1" for="m-start">Starts</label>
+            <input class="form-control mb-2" id="m-start" type="datetime-local" name="start_at" value="{{ default_start }}" required></div>
+          <div class="col-6"><label class="form-label small mb-1" for="m-end">Ends</label>
+            <input class="form-control mb-2" id="m-end" type="datetime-local" name="end_at"></div>
+        </div>
+        <label class="form-label small mb-1" for="m-link">Teams or Zoom link</label>
+        <input class="form-control mb-2" id="m-link" name="join_url" type="url" placeholder="https://teams.microsoft.com/l/meetup-join/...">
+        <label class="form-label small mb-1" for="m-eng">Project</label>
+        <select class="form-select mb-2" id="m-eng" name="engagement_id">
+          <option value="">None</option>
+          {% for e in engagements %}<option value="{{ e.engagement_id }}">{{ e.code }} · {{ e.client_name }}</option>{% endfor %}
+        </select>
+        <label class="form-label small mb-1" for="m-agenda">Agenda (optional)</label>
+        <textarea class="form-control mb-2" id="m-agenda" name="agenda" rows="3"></textarea>
+        <button class="btn btn-primary w-100">Create room</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

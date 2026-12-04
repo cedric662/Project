@@ -1,0 +1,37 @@
+{% extends "layout.html" %}
+{% import "components.html" as ui %}
+{% block title %}Today's focus{% endblock %}
+{% block content %}
+{{ ui.page_header("Today's focus", "Your tasks in the order to do them. The score is worked out from the deadline, effort, your manager's rank and whether someone chased.") }}
+
+{% for o in overrides %}
+<div class="alert alert-info py-2 small">{{ o.who }} changed the priority of "{{ o.action }}" to rank {{ o.new_rank or 'none' }}: {{ o.reason }} <span class="text-secondary">({{ o.created_at[:16] }})</span></div>
+{% endfor %}
+
+<div class="th-card">
+  <table class="table align-middle mb-0">
+    <thead><tr><th>#</th><th>Score</th><th>Task</th><th>Status</th><th>Due</th><th>Effort</th><th>Why this score</th></tr></thead>
+    <tbody>
+    {% for t, b in rows %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ ui.priority_badge(t) }}</td>
+        <td><a href="{{ url_for('review.task_detail', task_id=t.task_id) }}">{{ t.action }}</a><div class="small text-secondary">{{ t.engagement_code or 'No engagement' }}</div></td>
+        <td>{{ ui.status_badge(t) }}</td>
+        <td class="text-nowrap">{{ ui.due(t) }}</td>
+        <td>{{ t.effort_hours }} h</td>
+        <td class="small text-secondary">
+          {% if b.urgency >= 1 %}Not enough time left · {% elif b.urgency > 0 %}Deadline close · {% endif %}
+          {% if t.manager_rank %}Manager rank {{ t.manager_rank }} · {% endif %}
+          {% if b.chased %}Chased in last 24 h · {% endif %}
+          {% if b.age >= 1 %}Open over a week{% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="text-secondary">You have no open tasks.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="small text-secondary">Score = 100 × (0.45 urgency + 0.25 manager rank + 0.20 chased + 0.10 age). Bigger tasks rise sooner because they need more hours before the deadline.</p>
+{% endblock %}

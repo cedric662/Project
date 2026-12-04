@@ -1,0 +1,6 @@
+From: Arjun Rao
+To: Aly Tan <aly.tan@cla.test>
+Sent: 2026-11-11 10:05
+Subject: Teams chat - fixed asset additions [ENG-002]
+
+Hi Aly, pls reconcile the fixed asset additions listing to the GL by tomorrow. Should take 2 hrs.

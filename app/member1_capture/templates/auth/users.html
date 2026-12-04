@@ -1,0 +1,32 @@
+{% extends "layout.html" %}
+{% import "components.html" as ui %}
+{% block title %}Users{% endblock %}
+{% block content %}
+{{ ui.page_header("Users", "Create accounts and set roles.") }}
+<a class="btn btn-primary mb-3" href="{{ url_for('auth.user_new') }}">Add user</a>
+<div class="th-card">
+  <table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+    <tbody>
+    {% for u in users %}
+      <tr class="{{ 'text-secondary' if not u.is_active }}">
+        <td>{{ u.name }}</td>
+        <td>{{ u.email }}</td>
+        <td>{{ ROLE_LABELS[u.role] }}</td>
+        <td>{{ 'Active' if u.is_active else 'Deactivated' }}</td>
+        <td class="text-end">
+          <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('auth.user_edit', user_id=u.user_id) }}">Edit</a>
+          <form class="d-inline" method="post" action="{{ url_for('auth.user_toggle', user_id=u.user_id) }}">
+            {{ ui.csrf() }}<button class="btn btn-sm btn-outline-secondary">{{ 'Deactivate' if u.is_active else 'Reactivate' }}</button>
+          </form>
+          <form class="d-inline" method="post" action="{{ url_for('auth.user_delete', user_id=u.user_id) }}"
+                onsubmit="return confirm('Delete {{ u.name }}?')">
+            {{ ui.csrf() }}<button class="btn btn-sm btn-outline-danger">Delete</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
